@@ -17,14 +17,12 @@ The following technologies were used to develop the platform:
 - bcrypt
 - easyinvoice
 - express-validator
-- fs
 - jsonwebtoken
-- mongoose-sequence
 - mongoose-validator
 - multer
-- nodemailer
 - stripe
-- validatorjs
+- helmet
+- express-rate-limit
 
 
 ## Resources
@@ -34,7 +32,7 @@ The following technologies were used to develop the platform:
 
 ## Requirements
 
-* Node.js
+* Node.js 22.14 or newer
 * npm
 * MongoDB
 
@@ -52,8 +50,9 @@ The API uses the following environment variables:
 * `PORT` - the port on which the API will listen for incoming requests.
 * `MONGODB_URI` - the URL of the MongoDB database to connect to.
 * `MONGODB_LOCAL` - the URL of the local MongoDB database to connect to.
-* `SECRET_KEY` - a string used for bcrypt to secure the application and encrypt user passwords.
+* `SECRET_KEY` - a long random string used to sign the login tokens.
 * `SECRET_KEY_STRIPE` - a string used to authenticate with the Stripe payment processing API and securely handle transactions.
+* `TRUST_PROXY` - optional, the number of reverse proxies in front of the API, so that rate limiting sees the real client IP.
 
 ## Installation
 To install the platform and its dependencies, follow these steps:
@@ -65,12 +64,10 @@ $ git clone https://github.com/hassan9810/Clinic-Management-System
 $ npm install
 ```
 
-3. Create a .env file in the project directory and set the following environment variables:
-- PORT=<PORT NUMBER>
-- MONGODB_URI=<MONGODB URI>
-- MONGODB_LOCAL=<LOCAL MONGODB URI>
-- SECRET_KEY = <SECRET KEY FOR BCRYPT ENCRPTION>
-- SECRET_KEY_STRIPE = <FOR STRIPT>
+3. Copy `.env.example` to `.env` and fill it in. Never commit `.env`.
+```bash
+$ cp .env.example .env
+```
 
 5. Start the database server:
 ```bash
@@ -102,7 +99,7 @@ The API implements the following endpoints:
 * `/patient` - CRUD operations on patients.
 * `/employee` - CRUD operations on employees.
 * `/medicine` - CRUD operations on medicines.
-* `/clinic` - CRUD operations on clinics.
+* `/clinic` - CRUD operations on clinics. Creating a clinic returns `adminPassword`, the random first password of its admin account, once.
 * `/appointment` - CRUD operations on appointments.
 * `/prescription` - CRUD operations on prescriptions.
 * `/invoice` - CRUD operations on invoices.

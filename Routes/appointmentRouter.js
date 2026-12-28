@@ -13,9 +13,16 @@ const router = express.Router();
 
 router
   .route("/appointment")
-  .all(authorizationMW.accessAppointment("patient", "doctor", "receptionist","nurse"))
-  .get(controller.getAllAppointments)
-  .post(validateAppointment, validatorMiddleware, controller.addAppointment);
+  .get(
+    authorizationMW.accessClinicResources("patient", "doctor"),
+    controller.getAllAppointments
+  )
+  .post(
+    authorizationMW.accessAppointment("patient", "doctor"),
+    validateAppointment,
+    validatorMiddleware,
+    controller.addAppointment
+  );
 
 router
   .route("/appointmentReports/all")

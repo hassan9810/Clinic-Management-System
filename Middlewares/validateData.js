@@ -1,4 +1,4 @@
-const { check, param } = require("express-validator");
+const { body, check, param } = require("express-validator");
 
 /** validation for patient data using express validator **/
 let validateClinic = [
@@ -45,6 +45,10 @@ let validateClinic = [
     .withMessage("Clinic's speciality isn't available"),
 ];
 let validatePatchClinic = [
+  check("password")
+    .optional()
+    .isStrongPassword()
+    .withMessage("password should be strong"),
   check("address.street")
     .optional()
     .isString()
@@ -559,10 +563,14 @@ let validatePatchInvoice = [
     .withMessage("amountDue should be a number"),
 ];
 let validateLogin = [
-  check("email")
+  body("email")
+    .custom((value) => typeof value === "string")
+    .withMessage("email should be a string")
     .isEmail()
     .withMessage("email should be in form example@example.com"),
-  check("password")
+  body("password")
+    .custom((value) => typeof value === "string")
+    .withMessage("password should be a string")
     .isLength({ min: 8 })
     .withMessage("Password must be at least 8 characters"),
 ];
@@ -572,7 +580,9 @@ let validatePayment = [
     .not().isEmpty()
     .withMessage("Amount is required")
     .isNumeric()
-    .withMessage("Amount must be a number"),
+    .withMessage("Amount must be a number")
+    .isFloat({ gt: 0 })
+    .withMessage("Amount must be greater than 0"),
   check('card_number')
     .not().isEmpty()
     .withMessage("Card number is required"),

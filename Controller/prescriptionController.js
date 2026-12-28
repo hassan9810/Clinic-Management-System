@@ -26,24 +26,24 @@ exports.getPrescription = async (request, response, next) => {
 };
 // Add a new prescription
 exports.addPrescription = async (request, response, next) => {
-  const clinic = await clinicSchema.findOne({ _id: request.body.clinic });
-  if (!clinic) return response.status(400).json({ error: "Clinic not found" });
-
-  const patient = await patientSchema.findOne({ _id: request.body.patient });
-  if (!patient)
-    return response.status(400).json({ error: "Patient not found" });
-
-  const doctor = await doctorSchema.findOne({ _id: request.body.doctor });
-  if (!doctor) return response.status(400).json({ error: "Doctor not found" });
-
-  let addNewPrescription = prescriptionSchema({
-    clinicRef: request.body.clinic,
-    patientRef: request.body.patient,
-    doctorRef: request.body.doctor,
-    medications: request.body.medicine,
-    instructions: request.body.instructions,
-  });
   try {
+    const clinic = await clinicSchema.findOne({ _id: request.body.clinic });
+    if (!clinic) return response.status(400).json({ error: "Clinic not found" });
+
+    const patient = await patientSchema.findOne({ _id: request.body.patient });
+    if (!patient)
+      return response.status(400).json({ error: "Patient not found" });
+
+    const doctor = await doctorSchema.findOne({ _id: request.body.doctor });
+    if (!doctor) return response.status(400).json({ error: "Doctor not found" });
+
+    let addNewPrescription = prescriptionSchema({
+      clinicRef: request.body.clinic,
+      patientRef: request.body.patient,
+      doctorRef: request.body.doctor,
+      medications: request.body.medicine,
+      instructions: request.body.instructions,
+    });
     await addNewPrescription.save();
     response.status(200).json({ status: "Prescription Added" });
   } catch (error) {

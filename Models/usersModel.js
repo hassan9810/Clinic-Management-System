@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const validator = require("mongoose-validator");
+const { hidePassword } = require("../helper/helperfns");
 const phoneNumberValidator = [
   validator({
     validator: "matches",
@@ -10,7 +11,6 @@ const phoneNumberValidator = [
 ];
 /*** crete schema for users collection ***/
 const userSchema = new mongoose.Schema({
-  _id: Number,
   _idInSchema: Number,
   _role: {
     type: String,
@@ -33,6 +33,6 @@ const userSchema = new mongoose.Schema({
     default: 0,
   },
   _password: { type: String, required: true },
-});
+}, { toJSON: { transform: hidePassword } });
 
 module.exports = mongoose.model("user", userSchema);

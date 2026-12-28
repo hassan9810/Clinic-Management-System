@@ -146,12 +146,19 @@ exports.putEmployee = async (request, response, next) => {
     if (request.file) {
       sentObject._image = request.file.path;
     }
+    // employees can edit their own profile, but not what an admin decides
+    if (request.userData.role !== "admin") {
+      sentObject._clinic = employeeExists._clinic;
+      sentObject._monthlyRate = employeeExists._monthlyRate;
+      sentObject._workingHours = employeeExists._workingHours;
+    }
     await users.updateOne(
-      { _idInSchema: request.params.id },
+      { _idInSchema: request.params.id, _role: "employee" },
       {
         $set: {
           _email: request.body.email,
           _contactNumber: request.body.phone,
+          _password: hash,
         },
       }
     );
@@ -172,6 +179,14 @@ exports.putEmployee = async (request, response, next) => {
 
 exports.patchEmployee = async (request, response, next) => {
   try {
+    if (
+      request.userData.role !== "admin" &&
+      (request.body.salary || request.body.workingHours || request.body.clinic)
+    ) {
+      return response.status(403).json({
+        message: "Only an admin can change salary, working hours or clinic",
+      });
+    }
     let tempEmployee = {};
     if (request.body.firstname) {
       tempEmployee._fname = request.body.firstname;
@@ -203,7 +218,7 @@ exports.patchEmployee = async (request, response, next) => {
         return response.status(400).json({ message: `Email Already in use` });
       }
       await users.updateOne(
-        { _idInSchema: request.params.id },
+        { _idInSchema: request.params.id, _role: "employee" },
         { $set: { _email: request.body.email } }
       );
       tempEmployee._email = request.body.email;
@@ -252,13 +267,21 @@ exports.patchEmployee = async (request, response, next) => {
     if (request.body.workingHours) {
       tempEmployee._workingHours = request.body.workingHours;
     }
+    // login reads the password from the users collection
+    if (tempEmployee._password) {
+      await users.updateOne(
+        { _idInSchema: request.params.id, _role: "employee" },
+        { $set: { _password: tempEmployee._password } }
+      );
+    }
     await employeeSchema.updateOne(
       { _id: request.params.id },
       { $set: tempEmployee }
     );
+    delete tempEmployee._password;
     if (request.body.email && request.body.phone) {
       await users.updateOne(
-        { _idInSchema: request.params.id },
+        { _idInSchema: request.params.id, _role: "employee" },
         {
           $set: {
             _email: request.body.email,
@@ -268,12 +291,12 @@ exports.patchEmployee = async (request, response, next) => {
       );
     } else if (request.body.email) {
       await users.updateOne(
-        { _idInSchema: request.params.id },
+        { _idInSchema: request.params.id, _role: "employee" },
         { $set: { _email: request.body.email } }
       );
     } else if (request.body.phone) {
       await users.updateOne(
-        { _idInSchema: request.params.id },
+        { _idInSchema: request.params.id, _role: "employee" },
         { $set: { _contactNumber: request.body.phone } }
       );
     }
@@ -311,6 +334,8 @@ exports.removeEmployeeById = async (request, response, next) => {
     if (!employee) {
       return next(new Error("Employee not found"));
     }
+    // without this the removed employee could still log in
+    await users.deleteOne({ _idInSchema: employee._id, _role: "employee" });
     response
       .status(201)
       .json({ message: "Employee removed successfully.", employee });

@@ -242,7 +242,7 @@ exports.patchAppointment = async (request, response, next) => {
 // Remove appointment
 exports.removeAppointmentById = async (request, response, next) => {
   try {
-    const appointment = await appointmentSchema.findByIdAndRemove(
+    const appointment = await appointmentSchema.findByIdAndDelete(
       request.params.id
     );
     if (!appointment) {
@@ -254,15 +254,21 @@ exports.removeAppointmentById = async (request, response, next) => {
   }
 };
 
+// Only admins see every appointment, everyone else sees their own
+const ownAppointments = ({ id, role }) => {
+  if (role === "admin") return {};
+  const booked = { userId: id, userType: role };
+  return role === "doctor" ? { $or: [booked, { _doctorId: id }] } : booked;
+};
+
 // Get all appointments
 exports.getAllAppointments = async (request, response, next) => {
   try {
     let query = reqNamesToSchemaNames(request.query);
     let appointments = await filterData(appointmentSchema, query, [
-      { path: "_doctorId", options: { strictPopulate: false } },
-      { path: "_patientId", options: { strictPopulate: false } },
-      { path: "_clinicId", options: { strictPopulate: false } },
-    ]);
+      { path: "_doctorId", select: { _fname: 1, _lname: 1, _specilization: 1 } },
+      { path: "_clinicId", select: { _specilization: 1, _contactNumber: 1 } },
+    ]).and([ownAppointments(request.userData)]);
     appointments = sortData(appointments, query);
     appointments = paginateData(appointments, request.query);
     appointments = sliceData(appointments, request.query);

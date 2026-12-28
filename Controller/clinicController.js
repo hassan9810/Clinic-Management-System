@@ -1,6 +1,7 @@
 /* require all needed modules */
 const clinicSchema = require("../Models/clinicModel");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 const {
   filterData,
   sortData,
@@ -40,7 +41,9 @@ exports.addClinic = async (request, response, next) => {
       _specilization: request.body.speciality,
       _services: fillClinicServices(request.body.speciality),
     });
-    const hash = await bcrypt.hash("admin", 10);
+    // random first password, shown once in the response
+    const adminPassword = crypto.randomBytes(12).toString("base64url");
+    const hash = await bcrypt.hash(adminPassword, 10);
     let savedClinic = await clinic.save();
     let clinicProfile = new users({
       _email: request.body.email,
@@ -53,7 +56,7 @@ exports.addClinic = async (request, response, next) => {
     await clinicProfile.save();
     response
       .status(201)
-      .json({ message: "Clinic created successfully.", clinic });
+      .json({ message: "Clinic created successfully.", clinic, adminPassword });
   } catch (error) {
     next(error);
   }
@@ -80,6 +83,9 @@ exports.patchClinicById = async (request, response, next) => {
       }
       tempClinic._email = request.body.email;
       tempUser._email = request.body.email;
+    }
+    if (request.body.password) {
+      tempUser._password = await bcrypt.hash(request.body.password, 10);
     }
     if (request.body.address) {
       if (
@@ -118,7 +124,7 @@ exports.patchClinicById = async (request, response, next) => {
       }
     );
     await users.updateOne(
-      { _idInSchema: request.params.id },
+      { _forClinic: request.params.id, _role: "admin" },
       {
         $set: tempUser,
       }
@@ -137,6 +143,8 @@ exports.removeClinicById = async (request, response, next) => {
     if (!clinic) {
       return next(new Error("Clinic not found"));
     }
+    // without this the removed clinic's account would stay an admin
+    await users.deleteOne({ _forClinic: clinic._id, _role: "admin" });
     let existingEmailsForEmployees = await employeeSchema.find(
       { _clinic: request.params.id },
       { _email: 1, _id: 0 }

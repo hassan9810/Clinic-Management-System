@@ -1,5 +1,9 @@
+/**** Load environment variables before anything reads them *****/
+require("dotenv").config();
+
 /**** Import modules *****/
 const express = require("express");
+const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
 
@@ -21,10 +25,14 @@ const {
   checkAppointmentsDaily,
 } = require("./Middlewares/dailyAppointmentCheck");
 
-require("dotenv").config();
-
 /**** Open Server ****/
 const app = express();
+
+// Behind a reverse proxy, set TRUST_PROXY to the number of proxies so that
+// rate limiting sees the real client IP.
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
 
 /**** choose port ****/
 const port = process.env.PORT || 8080;
@@ -34,19 +42,13 @@ mongoose.set("strictQuery", true);
 async function connectToServer() {
   let connected;
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGODB_URI);
     connected = true;
   } catch (error) {
     console.log(`Error connecting to cloud database , ${error.message}`);
     console.log("Trying to connect to local database...");
     try {
-      await mongoose.connect(process.env.MONGODB_LOCAL, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-      });
+      await mongoose.connect(process.env.MONGODB_LOCAL);
       connected = true;
     } catch (error2) {
       console.log(
@@ -66,6 +68,9 @@ async function connectToServer() {
 connectToServer();
 
 /**** Middlewares ****/
+
+// security headers
+app.use(helmet());
 
 // a- logger middleware
 app.use(morgan("dev"));
@@ -102,6 +107,7 @@ app.use((request, response) => {
 
 // e- Error handling middleware
 app.use((error, request, response, next) => {
-  let errorStatus = error.status || 500;
+  let errorStatus =
+    error.status || (error.name === "MulterError" ? 400 : 500);
   response.status(errorStatus).json(error.message);
 });
