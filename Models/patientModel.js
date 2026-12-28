@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
-const AutoIncrement = require("mongoose-sequence")(mongoose);
+const AutoIncrement = require("../helper/autoIncrement");
 const personSchema = require("./personModel");
+const { hidePassword } = require("../helper/helperfns");
 // const invoicesSchema = require("./invoiceModel");
 
 const invoicesSchema = new mongoose.Schema({
@@ -17,7 +18,8 @@ const patientSchema = new mongoose.Schema(
     _medicalHistory: { type: String },
     _id: { type: Number },
     invoices: [invoicesSchema],
-  })
+  }),
+  { toJSON: { transform: hidePassword } }
 );
 
 /*** auto increment for _id field ***/

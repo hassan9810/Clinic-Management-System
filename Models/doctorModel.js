@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
-const AutoIncrement = require("mongoose-sequence")(mongoose);
+const AutoIncrement = require("../helper/autoIncrement");
 const personSchema = require("./personModel");
+const { hidePassword } = require("../helper/helperfns");
 
 /*** crete schema for doctors collection ***/
 
@@ -83,7 +84,8 @@ const doctorSchema = new mongoose.Schema(
     ],
     _medicalHistory: { type: String },
     invoices: [invoicesSchema],
-  })
+  }),
+  { toJSON: { transform: hidePassword } }
 );
 /*** auto increment for _id field ***/
 doctorSchema.plugin(AutoIncrement, {

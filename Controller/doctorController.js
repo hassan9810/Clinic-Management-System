@@ -245,15 +245,17 @@ exports.putDoctorById = async (request, response, next) => {
     );
 
     await users.updateOne(
-      { _idInSchema: request.params.id },
+      { _idInSchema: request.params.id, _role: { $in: ["doctor", "formerDoctor"] } },
       {
         $set: {
           _email: request.body.email,
           _contactNumber: request.body.phone,
+          _password: hash,
         },
       }
     );
 
+    delete sentObject._password;
     response
       .status(200)
       .json({ status: "Doctor updated successfully", sentObject });
@@ -370,7 +372,7 @@ exports.patchDoctorById = async (request, response, next) => {
         }
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: { $in: ["doctor", "formerDoctor"] } },
           {
             $set: {
               _email: request.body.email,
@@ -389,7 +391,7 @@ exports.patchDoctorById = async (request, response, next) => {
           .json({ message: `Phone number Already in use` });
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: { $in: ["doctor", "formerDoctor"] } },
           { $set: { _contactNumber: request.body.phone } }
         );
       }
@@ -401,10 +403,17 @@ exports.patchDoctorById = async (request, response, next) => {
         return response.status(400).json({ message: `Email Already in use` });
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: { $in: ["doctor", "formerDoctor"] } },
           { $set: { _email: request.body.email } }
         );
       }
+    }
+    // login reads the password from the users collection
+    if (tempDoctor._password) {
+      await users.updateOne(
+        { _idInSchema: request.params.id, _role: "doctor" },
+        { $set: { _password: tempDoctor._password } }
+      );
     }
     //update schedule
     if (request.body.schedule) {
@@ -429,6 +438,7 @@ exports.patchDoctorById = async (request, response, next) => {
       );
     }
 
+    delete tempDoctor._password;
     response
       .status(200)
       .json({ message: "Doctor updated successfully.", tempDoctor });
@@ -459,7 +469,7 @@ exports.removeDoctorById = async (request, response, next) => {
       _id: request.params.id,
     });
     if (!doctor) return response.status(200).json("Doctor not found");
-    await users.deleteOne({ _idInSchema: request.params.id });
+    await users.deleteOne({ _idInSchema: request.params.id, _role: { $in: ["doctor", "formerDoctor"] } });
     await clinicSchema.updateOne(
       { _id: doctor._clinic },
       {

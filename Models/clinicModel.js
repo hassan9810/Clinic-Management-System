@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const validator = require("mongoose-validator");
-const AutoIncrement = require("mongoose-sequence")(mongoose);
+const AutoIncrement = require("../helper/autoIncrement");
 const addressSchema = require("./addressModel");
 
 /* validate data using mongoose validator */

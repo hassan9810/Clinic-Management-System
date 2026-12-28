@@ -4,6 +4,9 @@
 const fs = require("fs");
 const easyinvoice = require("easyinvoice");
 
+// not in git: invoices hold patient names and addresses
+fs.mkdirSync("invoices", { recursive: true });
+
 /* require all needed modules */
 const invoiceSchema = require("../Models/invoiceModel");
 const patientSchema = require("../Models/patientModel");
@@ -134,13 +137,15 @@ exports.addInvoice = async (request, response, next) => {
     const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
     let data = {
-      currency: "USD",
-      taxNotation: "vat",
-      marginTop: 25,
-      marginRight: 25,
-      marginLeft: 25,
-      marginBottom: 25,
-      settings: { locale: "en-US", currency: "USD" },
+      translate: { taxNotation: "vat" },
+      settings: {
+        locale: "en-US",
+        currency: "USD",
+        marginTop: 25,
+        marginRight: 25,
+        marginLeft: 25,
+        marginBottom: 25,
+      },
       sender: {
         company: `Alwafaa-${clinic._specilization}-${clinic._id}`,
         address: clinic._address.street,
@@ -156,27 +161,27 @@ exports.addInvoice = async (request, response, next) => {
         country: patient._address.country,
       },
       images: {
-        logo: "https://seeklogo.com/images/H/hospital-clinic-plus-logo-7916383C7A-seeklogo.com.png",
+        logo: fs.readFileSync("images/logo.png", "base64"),
       },
 
       information: {
         number: addedInvoice._id,
         date: `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`,
-        "due-date": `${dueDate.getDate()}/${
+        dueDate: `${dueDate.getDate()}/${
           dueDate.getMonth() + 1
         }/${dueDate.getFullYear()}`,
       },
       products: invoiceServices.map((service) => ({
         quantity: "1",
         description: service.name,
-        "tax-rate": 14,
+        taxRate: 14,
         price: service.cost,
       })),
-      "bottom-notice": "Kindly pay your invoice within 30 days.",
+      bottomNotice: "Kindly pay your invoice within 30 days.",
     };
 
     const invoicePdf = async () => {
-      let result = await easyinvoice.createInvoice(data);
+      let result = await easyinvoice.createInvoice(data, { output: "base64" });
       fs.writeFile(
         `invoices/${addedInvoice._id}.pdf`,
         result.pdf,
@@ -313,16 +318,18 @@ exports.editInvoice = async (request, response, next) => {
 
     const date = new Date();
     const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    fs.unlinkSync(`invoices/${existingInvoice._id}.pdf`);
+    fs.rmSync(`invoices/${existingInvoice._id}.pdf`, { force: true });
 
     let data = {
-      currency: "USD",
-      taxNotation: "vat",
-      marginTop: 25,
-      marginRight: 25,
-      marginLeft: 25,
-      marginBottom: 25,
-      settings: { locale: "en-US", currency: "USD" },
+      translate: { taxNotation: "vat" },
+      settings: {
+        locale: "en-US",
+        currency: "USD",
+        marginTop: 25,
+        marginRight: 25,
+        marginLeft: 25,
+        marginBottom: 25,
+      },
       sender: {
         company: `Alwafaa-${clinic._specilization}-${clinic._id}`,
         address: clinic._address.street,
@@ -339,27 +346,27 @@ exports.editInvoice = async (request, response, next) => {
       },
 
       images: {
-        logo: "https://seeklogo.com/images/H/hospital-clinic-plus-logo-7916383C7A-seeklogo.com.png",
+        logo: fs.readFileSync("images/logo.png", "base64"),
       },
 
       information: {
         number: existingInvoice._id,
         date: `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`,
-        "due-date": `${dueDate.getDate()}/${
+        dueDate: `${dueDate.getDate()}/${
           dueDate.getMonth() + 1
         }/${dueDate.getFullYear()}`,
       },
       products: invoiceServices.map((service) => ({
         quantity: "1",
         description: service.name,
-        "tax-rate": 14,
+        taxRate: 14,
         price: service.cost,
       })),
-      "bottom-notice": "Kindly pay your invoice within 30 days.",
+      bottomNotice: "Kindly pay your invoice within 30 days.",
     };
 
     const invoicePdf = async () => {
-      let result = await easyinvoice.createInvoice(data);
+      let result = await easyinvoice.createInvoice(data, { output: "base64" });
       fs.writeFile(
         `invoices/${existingInvoice._id}.pdf`,
         result.pdf,
@@ -390,7 +397,7 @@ exports.removeInvoice = async (request, response, next) => {
     if (!invoice) {
       return next(new Error("invoice not found"));
     }
-    fs.unlinkSync(`invoices/${invoice._id}.pdf`);
+    fs.rmSync(`invoices/${invoice._id}.pdf`, { force: true });
     const patient = await patientSchema.findOne({ _id: invoice.patient_Id });
     console.log(invoice._id);
     patient.invoices = patient.invoices.filter(

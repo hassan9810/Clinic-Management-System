@@ -20,22 +20,8 @@ const paymentSchema = new mongoose.Schema({
     type: Number,
     required: [true, "Amount is required"],
   },
-  card_number: {
-    type: String,
-    required: [true, "Card number is required"],
-  },
-  exp_month: {
-    type: Number,
-    required: [true, "Expiration month is required"],
-  },
-  exp_year: {
-    type: Number,
-    required: [true, "Expiration year is required"],
-  },
-  cvc: {
-    type: Number,
-    required: [true, "CVC is required"],
-  },
+  // the full card number and the CVC must never be stored
+  card_last4: { type: String },
   email: {
     type: String,
     required: [true, "Email is required"],

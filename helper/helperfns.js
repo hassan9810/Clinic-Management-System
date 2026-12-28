@@ -1,8 +1,30 @@
+/* toJSON transform: password hashes never leave the server */
+const hidePassword = (doc, plainObject) => {
+  delete plainObject._password;
+  return plainObject;
+};
+
+/* The query string decides the field names of the filter, so operators such as
+   $where and the password field have to be refused. */
+const checkFilter = (key, value) => {
+  if (
+    key.includes("$") ||
+    key.includes("_password") ||
+    typeof value === "object"
+  ) {
+    const error = new Error(`Invalid filter: ${key}`);
+    error.status = 400;
+    throw error;
+  }
+};
+
 const filterData = (model, query, fieldsToPopulate = []) => {
   let filter = {};
   for (let key in query) {
+    checkFilter(key);
     if (typeof query[key] === "object") {
       for (let nestedKey in query[key]) {
+        checkFilter(nestedKey, query[key][nestedKey]);
         filter[`${key}.${nestedKey}`] = query[key][nestedKey];
       }
     } else {
@@ -530,6 +552,7 @@ const mapDateToDay = (date) => {
 };
 
 module.exports = {
+  hidePassword,
   filterData,
   paginateData,
   sortData,

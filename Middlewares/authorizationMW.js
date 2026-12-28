@@ -3,7 +3,9 @@ const jwt = require("jsonwebtoken");
 module.exports = (request, response, next) => {
   try {
     const token = request.get("authorization").split(" ")[1];
-    const decodedToken = jwt.verify(token, process.env.SECRET_KEY);
+    const decodedToken = jwt.verify(token, process.env.SECRET_KEY, {
+      algorithms: ["HS256"],
+    });
     request.userData = {
       id: decodedToken.id,
       email: decodedToken.email,
@@ -12,7 +14,7 @@ module.exports = (request, response, next) => {
   } catch (error) {
     error.status = 403;
     error.message = "You are not authorized";
-    next(error);
+    return next(error);
   }
   next();
 };

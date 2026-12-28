@@ -131,11 +131,12 @@ exports.putPatientById = async (request, response, next) => {
       sentObject._image = request.file.path;
     }
     await users.updateOne(
-      { _idInSchema: request.params.id },
+      { _idInSchema: request.params.id, _role: "patient" },
       {
         $set: {
           _email: request.body.email,
           _contactNumber: request.body.phone,
+          _password: hash,
         },
       }
     );
@@ -232,7 +233,7 @@ exports.patchPatientById = async (request, response, next) => {
         }
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: "patient" },
           {
             $set: {
               _email: request.body.email,
@@ -251,7 +252,7 @@ exports.patchPatientById = async (request, response, next) => {
           .json({ message: `Phone number Already in use` });
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: "patient" },
           { $set: { _contactNumber: request.body.phone } }
         );
       }
@@ -263,16 +264,24 @@ exports.patchPatientById = async (request, response, next) => {
         return response.status(400).json({ message: `Email Already in use` });
       } else {
         await users.updateOne(
-          { _idInSchema: request.params.id },
+          { _idInSchema: request.params.id, _role: "patient" },
           { $set: { _email: request.body.email } }
         );
       }
     }
 
+    // login reads the password from the users collection
+    if (tempPatient._password) {
+      await users.updateOne(
+        { _idInSchema: request.params.id, _role: "patient" },
+        { $set: { _password: tempPatient._password } }
+      );
+    }
     await patientSchema.updateOne(
       { _id: request.params.id },
       { $set: tempPatient }
     );
+    delete tempPatient._password;
 
     response
       .status(200)
@@ -291,6 +300,8 @@ exports.removePatientById = async (request, response, next) => {
     if (!patient) {
       return next(new Error("patient not found"));
     }
+    // without this the removed patient could still log in
+    await users.deleteOne({ _idInSchema: patient._id, _role: "patient" });
     response
       .status(201)
       .json({ message: "Patient removed successfully.", patient });
